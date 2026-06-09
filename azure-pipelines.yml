@@ -1,0 +1,29 @@
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.11"
+    displayName: "Use Python 3.11"
+
+  - script: |
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+    displayName: "Install dependencies"
+
+  - script: |
+      mkdir -p reports/junit
+      behave --no-capture --junit --junit-directory reports/junit
+    displayName: "Run BDD tests (Behave)"
+
+  - task: PublishTestResults@2
+    condition: always()
+    inputs:
+      testResultsFormat: "JUnit"
+      testResultsFiles: "reports/junit/*.xml"
+      testRunTitle: "Patient Vitals BDD Tests"
+    displayName: "Publish test results to pipeline"

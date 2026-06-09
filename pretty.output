@@ -1,0 +1,138 @@
+Feature: Patient Blood Pressure Monitoring # features/blood_pressure_monitoring.feature:1
+  As a clinical monitoring system
+  I want to evaluate patient blood pressure readings
+  So that dangerous hypertensive or hypotensive states are detected immediately
+  Background:   # features/blood_pressure_monitoring.feature:6
+
+  Scenario: Normal blood pressure generates no alert    # features/blood_pressure_monitoring.feature:9
+    Given the patient vitals API is running             # features/steps/vitals_steps.py:7
+    Given a patient with ID "P020" is being monitored   # features/steps/vitals_steps.py:13
+    When the blood pressure reading is 120 over 80 mmHg # features/steps/vitals_steps.py:42
+    Then no alert should be generated                   # features/steps/vitals_steps.py:83
+
+  Scenario: Hypertensive crisis triggers HIGH alert      # features/blood_pressure_monitoring.feature:14
+    Given the patient vitals API is running              # features/steps/vitals_steps.py:7
+    Given a patient with ID "P021" is being monitored    # features/steps/vitals_steps.py:13
+    When the blood pressure reading is 190 over 100 mmHg # features/steps/vitals_steps.py:42
+    Then a critical alert should be generated            # features/steps/vitals_steps.py:77
+    And the alert type should be "HYPERTENSION"          # features/steps/vitals_steps.py:89
+    And the alert severity should be "HIGH"              # features/steps/vitals_steps.py:96
+
+  Scenario: Hypotension triggers HIGH alert            # features/blood_pressure_monitoring.feature:21
+    Given the patient vitals API is running            # features/steps/vitals_steps.py:7
+    Given a patient with ID "P022" is being monitored  # features/steps/vitals_steps.py:13
+    When the blood pressure reading is 75 over 48 mmHg # features/steps/vitals_steps.py:42
+    Then a critical alert should be generated          # features/steps/vitals_steps.py:77
+    And the alert type should be "HYPOTENSION"         # features/steps/vitals_steps.py:89
+    And the alert severity should be "HIGH"            # features/steps/vitals_steps.py:96
+
+  Scenario: Elevated diastolic blood pressure triggers MEDIUM alert  # features/blood_pressure_monitoring.feature:28
+    Given the patient vitals API is running                          # features/steps/vitals_steps.py:7
+    Given a patient with ID "P023" is being monitored                # features/steps/vitals_steps.py:13
+    When the blood pressure reading is 130 over 125 mmHg             # features/steps/vitals_steps.py:42
+    Then a critical alert should be generated                        # features/steps/vitals_steps.py:77
+    And the alert type should be "HIGH_DIASTOLIC_BP"                 # features/steps/vitals_steps.py:89
+    And the alert severity should be "MEDIUM"                        # features/steps/vitals_steps.py:96
+
+Feature: Patient Heart Rate Monitoring # features/heart_rate_monitoring.feature:1
+  As a clinical monitoring system
+  I want to evaluate patient heart rate readings
+  So that alerts are triggered when values exceed safe thresholds
+  Background:   # features/heart_rate_monitoring.feature:6
+
+  Scenario: Critical alert triggered when heart rate exceeds high threshold  # features/heart_rate_monitoring.feature:9
+    Given the patient vitals API is running                                  # features/steps/vitals_steps.py:7
+    Given a patient with ID "P001" is being monitored                        # features/steps/vitals_steps.py:13
+    When the heart rate reading is 130 bpm                                   # features/steps/vitals_steps.py:20
+    Then a critical alert should be generated                                # features/steps/vitals_steps.py:77
+    And the alert type should be "TACHYCARDIA"                               # features/steps/vitals_steps.py:89
+    And the alert severity should be "HIGH"                                  # features/steps/vitals_steps.py:96
+
+  Scenario: Normal heart rate generates no alert      # features/heart_rate_monitoring.feature:16
+    Given the patient vitals API is running           # features/steps/vitals_steps.py:7
+    Given a patient with ID "P002" is being monitored # features/steps/vitals_steps.py:13
+    When the heart rate reading is 72 bpm             # features/steps/vitals_steps.py:20
+    Then no alert should be generated                 # features/steps/vitals_steps.py:83
+
+  Scenario: Alert triggered when heart rate falls below critical threshold  # features/heart_rate_monitoring.feature:21
+    Given the patient vitals API is running                                 # features/steps/vitals_steps.py:7
+    Given a patient with ID "P003" is being monitored                       # features/steps/vitals_steps.py:13
+    When the heart rate reading is 35 bpm                                   # features/steps/vitals_steps.py:20
+    Then a critical alert should be generated                               # features/steps/vitals_steps.py:77
+    And the alert type should be "BRADYCARDIA"                              # features/steps/vitals_steps.py:89
+    And the alert severity should be "HIGH"                                 # features/steps/vitals_steps.py:96
+
+  Scenario: Heart rate at upper boundary does not trigger alert  # features/heart_rate_monitoring.feature:28
+    Given the patient vitals API is running                      # features/steps/vitals_steps.py:7
+    Given a patient with ID "P004" is being monitored            # features/steps/vitals_steps.py:13
+    When the heart rate reading is 120 bpm                       # features/steps/vitals_steps.py:20
+    Then no alert should be generated                            # features/steps/vitals_steps.py:83
+
+  Scenario: Heart rate just above upper boundary triggers alert  # features/heart_rate_monitoring.feature:33
+    Given the patient vitals API is running                      # features/steps/vitals_steps.py:7
+    Given a patient with ID "P005" is being monitored            # features/steps/vitals_steps.py:13
+    When the heart rate reading is 121 bpm                       # features/steps/vitals_steps.py:20
+    Then a critical alert should be generated                    # features/steps/vitals_steps.py:77
+    And the alert severity should be "HIGH"                      # features/steps/vitals_steps.py:96
+
+Feature: Multi-Vital Patient Monitoring # features/multi_vitals_monitoring.feature:1
+  As a clinical monitoring system
+  I want to detect simultaneous abnormal readings across multiple vital signs
+  So that compound critical conditions are not missed
+  Background:   # features/multi_vitals_monitoring.feature:6
+
+  Scenario: Multiple alerts generated for compound critical condition                                          # features/multi_vitals_monitoring.feature:9
+    Given the patient vitals API is running                                                                    # features/steps/vitals_steps.py:7
+    Given a patient with ID "P030" is being monitored                                                          # features/steps/vitals_steps.py:13
+    When the patient submits vitals with heart rate 140 bpm, SpO2 83 percent, systolic BP 185, diastolic BP 95 # features/steps/vitals_steps.py:53
+    Then multiple alerts should be generated                                                                   # features/steps/vitals_steps.py:103
+    And an alert of type "TACHYCARDIA" should be present                                                       # features/steps/vitals_steps.py:109
+    And an alert of type "LOW_SPO2" should be present                                                          # features/steps/vitals_steps.py:109
+    And an alert of type "HYPERTENSION" should be present                                                      # features/steps/vitals_steps.py:109
+
+  Scenario: API returns 404 for unknown patient         # features/multi_vitals_monitoring.feature:17
+    Given the patient vitals API is running             # features/steps/vitals_steps.py:7
+    Given the patient vitals API is running             # features/steps/vitals_steps.py:7
+    When vitals are requested for patient "UNKNOWN_999" # features/steps/vitals_steps.py:72
+    Then the response status should be 404              # features/steps/vitals_steps.py:116
+
+  Scenario: Patient vitals can be retrieved after submission                # features/multi_vitals_monitoring.feature:22
+    Given the patient vitals API is running                                 # features/steps/vitals_steps.py:7
+    Given a patient with ID "P031" is being monitored                       # features/steps/vitals_steps.py:13
+    When the heart rate reading is 80 bpm                                   # features/steps/vitals_steps.py:20
+    Then the stored vitals for "P031" should include a heart rate of 80 bpm # features/steps/vitals_steps.py:123
+
+Feature: Patient SpO2 (Blood Oxygen) Monitoring # features/spo2_monitoring.feature:1
+  As a clinical monitoring system
+  I want to evaluate patient blood oxygen saturation
+  So that low oxygen levels are caught before becoming life-threatening
+  Background:   # features/spo2_monitoring.feature:6
+
+  Scenario: Normal SpO2 generates no alert            # features/spo2_monitoring.feature:9
+    Given the patient vitals API is running           # features/steps/vitals_steps.py:7
+    Given a patient with ID "P010" is being monitored # features/steps/vitals_steps.py:13
+    When the SpO2 reading is 98 percent               # features/steps/vitals_steps.py:31
+    Then no alert should be generated                 # features/steps/vitals_steps.py:83
+
+  Scenario: HIGH alert when SpO2 drops below 90 percent  # features/spo2_monitoring.feature:14
+    Given the patient vitals API is running              # features/steps/vitals_steps.py:7
+    Given a patient with ID "P011" is being monitored    # features/steps/vitals_steps.py:13
+    When the SpO2 reading is 88 percent                  # features/steps/vitals_steps.py:31
+    Then a critical alert should be generated            # features/steps/vitals_steps.py:77
+    And the alert type should be "LOW_SPO2"              # features/steps/vitals_steps.py:89
+    And the alert severity should be "HIGH"              # features/steps/vitals_steps.py:96
+
+  Scenario: CRITICAL alert when SpO2 drops below 85 percent  # features/spo2_monitoring.feature:21
+    Given the patient vitals API is running                  # features/steps/vitals_steps.py:7
+    Given a patient with ID "P012" is being monitored        # features/steps/vitals_steps.py:13
+    When the SpO2 reading is 82 percent                      # features/steps/vitals_steps.py:31
+    Then a critical alert should be generated                # features/steps/vitals_steps.py:77
+    And the alert type should be "LOW_SPO2"                  # features/steps/vitals_steps.py:89
+    And the alert severity should be "CRITICAL"              # features/steps/vitals_steps.py:96
+
+  Scenario: SpO2 at boundary value of 90 generates no alert  # features/spo2_monitoring.feature:28
+    Given the patient vitals API is running                  # features/steps/vitals_steps.py:7
+    Given a patient with ID "P013" is being monitored        # features/steps/vitals_steps.py:13
+    When the SpO2 reading is 90 percent                      # features/steps/vitals_steps.py:31
+    Then no alert should be generated                        # features/steps/vitals_steps.py:83
+
